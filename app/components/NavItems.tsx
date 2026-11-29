@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard, TrendingUp, Building2,
-  Wallet, Handshake, Users, FolderOpen, Leaf, BarChart3,
+  Wallet, Handshake, FolderOpen, Leaf, BarChart3,
 } from 'lucide-react'
 
 const NAV = [
@@ -15,7 +15,6 @@ const NAV = [
   { href: '/profit',       label: 'Profit',      Icon: BarChart3       },
   { href: '/deals',        label: 'Deals',       Icon: Handshake       },
   { href: '/greenteam',    label: 'GreenTeam',   Icon: Leaf            },
-  { href: '/team',         label: 'Team',        Icon: Users           },
   { href: '/documenten',   label: 'Documenten',  Icon: FolderOpen      },
 ]
 
