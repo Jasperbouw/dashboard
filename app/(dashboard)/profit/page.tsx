@@ -240,7 +240,7 @@ export default function ProfitPage() {
   const panelHeader = (label: string, dotColor: string) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, paddingBottom: 12, borderBottom: '1px solid var(--color-border)' }}>
       <div style={{ width: 8, height: 8, borderRadius: '50%', background: dotColor }} />
-      <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: 700, color: 'var(--color-ink)' }}>{label}</span>
+      <span style={{ fontSize: 'var(--font-size-xs)', fontWeight: 700, color: 'var(--color-ink)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>{label}</span>
     </div>
   )
 
