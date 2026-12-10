@@ -79,7 +79,7 @@ function Pill({ label, color, bg, title }: { label: string; color: string; bg: s
 
 type SortKey =
   | 'niche' | 'leadsReceived' | 'qualificationRate'
-  | 'dealsTotal' | 'closeRate' | 'avgDealSize' | 'commissionBooked'
+  | 'dealsTotal' | 'closeRate' | 'avgDealSize' | 'commissionBooked' | 'totalAdBudget' | 'cac'
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
@@ -129,7 +129,9 @@ export function ContractorsTable({ contractors }: Props) {
           case 'dealsTotal':        av = a.dealsTotal;       bv = b.dealsTotal;       break
           case 'closeRate':         av = a.closeRate ?? -1;  bv = b.closeRate ?? -1;  break
           case 'avgDealSize':       av = a.avgDealSize ?? -1; bv = b.avgDealSize ?? -1; break
-          case 'commissionBooked':  av = a.commissionBooked; bv = b.commissionBooked; break
+          case 'commissionBooked':  av = a.commissionBooked;    bv = b.commissionBooked;    break
+          case 'totalAdBudget':     av = a.totalAdBudget;       bv = b.totalAdBudget;       break
+          case 'cac':               av = a.cac ?? -1;           bv = b.cac ?? -1;           break
           default: av = 0; bv = 0
         }
         const primary = typeof av === 'string'
@@ -250,12 +252,14 @@ export function ContractorsTable({ contractors }: Props) {
               <th style={{ ...th, textAlign: 'right' }} onClick={() => toggleSort('closeRate')}>Close%{arrow('closeRate')}</th>
               <th style={{ ...th, textAlign: 'right' }} onClick={() => toggleSort('avgDealSize')}>Gem. deal{arrow('avgDealSize')}</th>
               <th style={{ ...th, textAlign: 'right' }} onClick={() => toggleSort('commissionBooked')}>Comm.{arrow('commissionBooked')}</th>
+              <th style={{ ...th, textAlign: 'right' }} onClick={() => toggleSort('totalAdBudget')}>Ad budget{arrow('totalAdBudget')}</th>
+              <th style={{ ...th, textAlign: 'right' }} onClick={() => toggleSort('cac')}>CAC{arrow('cac')}</th>
             </tr>
           </thead>
           <tbody>
             {sorted.length === 0 && (
               <tr>
-                <td colSpan={9} style={{ ...td, textAlign: 'center', color: 'var(--color-ink-faint)', padding: '32px' }}>
+                <td colSpan={11} style={{ ...td, textAlign: 'center', color: 'var(--color-ink-faint)', padding: '32px' }}>
                   Geen contractors gevonden
                 </td>
               </tr>
@@ -362,6 +366,16 @@ export function ContractorsTable({ contractors }: Props) {
                   {/* Commission MTD */}
                   <td style={{ ...tdNum, color: c.commissionBooked > 0 ? 'var(--color-success)' : 'var(--color-ink-faint)' }}>
                     {fmtEur(c.commissionBooked)}
+                  </td>
+
+                  {/* Ad budget (all-time) */}
+                  <td style={{ ...tdNum, color: c.totalAdBudget > 0 ? 'var(--color-ink)' : 'var(--color-ink-faint)' }}>
+                    {c.totalAdBudget > 0 ? fmtEur(c.totalAdBudget) : <Dash />}
+                  </td>
+
+                  {/* CAC */}
+                  <td style={{ ...tdNum, color: c.cac != null ? 'var(--color-info)' : 'var(--color-ink-faint)' }}>
+                    {c.cac != null ? fmtEur(c.cac) : <Dash />}
                   </td>
 
                 </tr>

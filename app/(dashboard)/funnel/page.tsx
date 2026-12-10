@@ -71,36 +71,66 @@ export default async function FunnelPage({ searchParams }: Props) {
       .lte('closed_at', toStr),
   ])
 
-  const totalLeads = Object.values(distribution.counts).reduce((s, v) => s + v, 0)
   const label      = periodLabel(fromStr, toStr)
+
+  // Period-based totals (from NicheRow activity data)
+  const leadsIn    = niches.reduce((s, r) => s + r.leads, 0)
+  const doorgezet  = niches.reduce((s, r) => s + r.routed, 0)
+  const gewonnen   = dealsWon ?? 0
 
   return (
     <div className="page-wrap" style={{ maxWidth: 900 }}>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 32, gap: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24, gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 600, color: 'var(--color-ink)', margin: 0 }}>Funnel</h1>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-ink-muted)', marginTop: 4, marginBottom: 0 }}>
-            Huidige verdeling van leads
+            {label}
           </p>
         </div>
         <DateRangePicker from={fromStr} to={toStr} />
       </div>
 
+      {/* Top 3 stat cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+        {[
+          { label: 'Leads ontvangen', value: leadsIn,   color: 'var(--color-info)'    },
+          { label: 'Doorgezet',       value: doorgezet, color: 'var(--color-quote)'   },
+          { label: 'Gewonnen',        value: gewonnen,  color: 'var(--color-success)' },
+        ].map(s => (
+          <div key={s.label} style={{
+            background: 'var(--color-surface)', border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-lg)', padding: '16px 20px',
+          }}>
+            <div style={{ fontSize: 'var(--font-size-2xs)', color: 'var(--color-ink-faint)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, marginBottom: 8 }}>
+              {s.label}
+            </div>
+            <div style={{ fontSize: 'var(--font-size-3xl)', fontWeight: 700, color: s.color, lineHeight: 1 }}>
+              {s.value}
+            </div>
+            {s.label !== 'Leads ontvangen' && leadsIn > 0 && (
+              <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-ink-faint)', marginTop: 6 }}>
+                {Math.round((s.value / leadsIn) * 100)}% van leads
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
       {/* Pipeline */}
       <Card style={{ marginBottom: 28 }}>
         <div style={{ marginBottom: 20 }}>
-          <SectionTitle>Huidige verdeling</SectionTitle>
+          <SectionTitle>Huidige verdeling (snapshot)</SectionTitle>
         </div>
         <PipelineView distribution={distribution} wonFromDeals={dealsWon ?? 0} />
       </Card>
 
       {/* Niche breakdown */}
       <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <SectionTitle>Verdeling per niche</SectionTitle>
+        <SectionTitle>Per branche</SectionTitle>
         <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-ink-faint)' }}>
-          — {totalLeads} leads ({label})
+          — {leadsIn} leads ({label})
         </span>
       </div>
       <NicheBreakdown niches={niches} />

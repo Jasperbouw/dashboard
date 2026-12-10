@@ -574,6 +574,8 @@ export interface ContractorSummary {
   pipelineValueEst:  number
   backlogDebt:       number         // open-stage leads >14d with no Monday activity
   lastActivity:      string | null  // ISO string of most recent lead update
+  totalAdBudget:     number         // total ad budget received from this contractor (all-time)
+  cac:               number | null  // cost per won deal = totalAdBudget / dealsTotal
   // Stage counts — all-time (used by drilldown Performance tab)
   periodStages: {
     new: number; contacted: number; inspection: number; quote_sent: number
@@ -627,7 +629,7 @@ export async function contractorLeaderboard(_range?: TimeRange): Promise<Contrac
     return rows
   }
 
-  const [{ data: projects }, allLeads, { data: backlogLeads }, invoiceResult, { data: activePacks }] = await Promise.all([
+  const [{ data: projects }, allLeads, { data: backlogLeads }, invoiceResult, { data: activePacks }, { data: adBudgetRows }] = await Promise.all([
     db()
       .from('projects')
       .select('contractor_id, aanneemsom, commissie, commissie_status')
@@ -649,7 +651,18 @@ export async function contractorLeaderboard(_range?: TimeRange): Promise<Contrac
       .select('id, contractor_id, niche, pack_type, units_promised, units_used, units_offset, started_at, completed_at')
       .in('contractor_id', activeIds)
       .eq('status', 'active'),
+    db()
+      .from('ad_budget_revenue')
+      .select('contractor_id, amount')
+      .not('contractor_id', 'is', null),
   ])
+
+  const adBudgetByContractor = new Map<string, number>()
+  for (const row of adBudgetRows ?? []) {
+    if (row.contractor_id) {
+      adBudgetByContractor.set(row.contractor_id, (adBudgetByContractor.get(row.contractor_id) ?? 0) + Number(row.amount))
+    }
+  }
 
   type DealRow = { contractor_id: string; commission_amount: number; deal_value: number | null }
   const closedDeals = ((invoiceResult as { data: DealRow[] | null }).data ?? [])
@@ -774,6 +787,10 @@ export async function contractorLeaderboard(_range?: TimeRange): Promise<Contrac
       pipelineValueEst:     pipeEst,
       backlogDebt:          cBacklog.length,
       lastActivity,
+      totalAdBudget:        adBudgetByContractor.get(c.id) ?? 0,
+      cac:                  dealsTotal > 0 && (adBudgetByContractor.get(c.id) ?? 0) > 0
+                              ? Math.round((adBudgetByContractor.get(c.id) ?? 0) / dealsTotal)
+                              : null,
       activePacks:          packSummary,
       periodStages: {
         new:        cAllLeads.filter(l => l.canonical_stage === 'new').length,
