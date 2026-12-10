@@ -4,11 +4,9 @@ import { useState } from 'react'
 import type { StageDistribution } from '../../../lib/metrics'
 
 const STAGES = [
-  { key: 'new',        label: 'Nieuwe leads',     color: '#58a6ff' },
-  { key: 'contacted',  label: 'Doorgezet',         color: '#a371f7' },
-  { key: 'quote_sent', label: 'Offerte',           color: '#f0883e' },
-  { key: 'won',        label: 'Gewonnen',          color: '#3fb950' },
-  { key: 'lost',       label: 'Niet interessant',  color: '#6e7681' },
+  { key: 'new',       label: 'Nieuwe leads', color: '#58a6ff' },
+  { key: 'contacted', label: 'Doorgezet',    color: '#a371f7' },
+  { key: 'won',       label: 'Gewonnen',     color: '#3fb950' },
 ]
 
 const NICHE_LABELS: Record<string, string> = {
