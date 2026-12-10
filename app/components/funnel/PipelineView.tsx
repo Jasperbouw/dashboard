@@ -55,7 +55,12 @@ export function PipelineView({ distribution, wonFromDeals = 0 }: Props) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {STAGES.map(stage => {
           const rawCount = counts[stage.key] ?? 0
-        const count    = stage.key === 'won' ? Math.max(rawCount, wonFromDeals) : rawCount
+          // 'contacted' + 'inspection' both mean "doorgezet" — daken uses inspection, bouw/dakkapel use contacted
+          const count = stage.key === 'won'
+            ? Math.max(rawCount, wonFromDeals)
+            : stage.key === 'contacted'
+              ? rawCount + (counts['inspection'] ?? 0)
+              : rawCount
           const barPct  = (count / maxCount) * 100
           const ofTotal = total > 0 ? Math.round((count / total) * 100) : 0
 

@@ -73,10 +73,10 @@ export default async function FunnelPage({ searchParams }: Props) {
 
   const label      = periodLabel(fromStr, toStr)
 
-  // Period-based totals (from NicheRow activity data)
-  const leadsIn    = niches.reduce((s, r) => s + r.leads, 0)
-  const doorgezet  = niches.reduce((s, r) => s + r.routed, 0)
-  const gewonnen   = dealsWon ?? 0
+  // Period-based totals — use snapshot counts for doorgezet so daken (inspection) + bouw/dakkapel (contacted) both count
+  const leadsIn   = niches.reduce((s, r) => s + r.leads, 0)
+  const doorgezet = (distribution.counts['contacted'] ?? 0) + (distribution.counts['inspection'] ?? 0)
+  const gewonnen  = dealsWon ?? 0
 
   return (
     <div className="page-wrap" style={{ maxWidth: 900 }}>
