@@ -787,9 +787,9 @@ export async function contractorLeaderboard(_range?: TimeRange): Promise<Contrac
       pipelineValueEst:     pipeEst,
       backlogDebt:          cBacklog.length,
       lastActivity,
-      totalAdBudget:        adBudgetByContractor.get(c.id) ?? 0,
+      totalAdBudget:        Math.round((adBudgetByContractor.get(c.id) ?? 0) / 1.21),
       cac:                  dealsTotal > 0 && (adBudgetByContractor.get(c.id) ?? 0) > 0
-                              ? Math.round((adBudgetByContractor.get(c.id) ?? 0) / dealsTotal)
+                              ? Math.round((adBudgetByContractor.get(c.id) ?? 0) / 1.21 / dealsTotal)
                               : null,
       activePacks:          packSummary,
       periodStages: {
