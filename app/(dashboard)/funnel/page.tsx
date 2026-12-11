@@ -73,8 +73,8 @@ export default async function FunnelPage({ searchParams }: Props) {
 
   const label      = periodLabel(fromStr, toStr)
 
-  // Period-based totals — use snapshot counts for doorgezet so daken (inspection) + bouw/dakkapel (contacted) both count
-  const leadsIn   = niches.reduce((s, r) => s + r.leads, 0)
+  // All three top cards use distribution.counts so they're consistent with the pipeline bars below
+  const leadsIn   = Object.values(distribution.counts).reduce((s, v) => s + v, 0)
   const doorgezet = (distribution.counts['contacted'] ?? 0) + (distribution.counts['inspection'] ?? 0)
   const gewonnen  = dealsWon ?? 0
 
