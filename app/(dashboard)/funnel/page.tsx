@@ -1,11 +1,9 @@
 import {
-  cachedCurrentStageDistribution,
   cachedNichePerformance,
   currentMonth,
 } from '../../../lib/metrics'
 import { serverClient } from '../../../lib/supabase-server'
 import { DateRangePicker } from '../../components/ui/DateRangePicker'
-import { PipelineView }    from '../../components/funnel/PipelineView'
 import { NicheBreakdown }  from '../../components/funnel/NicheBreakdown'
 
 export const dynamic = 'force-dynamic'
@@ -19,17 +17,6 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
     }}>
       {children}
     </h2>
-  )
-}
-
-function Card({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <div style={{
-      background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-      borderRadius: 'var(--radius-lg)', padding: '20px 24px', ...style,
-    }}>
-      {children}
-    </div>
   )
 }
 
@@ -81,19 +68,16 @@ export default async function FunnelPage({ searchParams }: Props) {
   const fromISO = (params.from ? new Date(params.from) : def.from).toISOString()
   const toISO   = (params.to   ? new Date(params.to + 'T23:59:59.999Z') : def.to).toISOString()
 
-  const db = serverClient()
-  const [distribution, niches, { count: dealsWon }] = await Promise.all([
-    cachedCurrentStageDistribution(fromISO, toISO),
+  const [niches, { count: dealsWon }] = await Promise.all([
     cachedNichePerformance(fromISO, toISO),
-    db.from('closed_deals').select('*', { count: 'exact', head: true })
+    serverClient().from('closed_deals').select('*', { count: 'exact', head: true })
       .gte('closed_at', fromStr)
       .lte('closed_at', toStr),
   ])
 
-  const label      = periodLabel(fromStr, toStr)
+  const label       = periodLabel(fromStr, toStr)
   const quickRanges = getQuickRanges()
 
-  // Top kaartjes: periode-gebaseerd vanuit niches (consistent met Per branche sectie)
   const leadsIn   = niches.reduce((s, r) => s + r.leads, 0)
   const doorgezet = niches.reduce((s, r) => s + r.routed + r.inspecties, 0)
   const gewonnen  = dealsWon ?? 0
@@ -161,14 +145,6 @@ export default async function FunnelPage({ searchParams }: Props) {
           </div>
         ))}
       </div>
-
-      {/* Pipeline */}
-      <Card style={{ marginBottom: 28 }}>
-        <div style={{ marginBottom: 20 }}>
-          <SectionTitle>Verdeling binnengekomen leads — {label}</SectionTitle>
-        </div>
-        <PipelineView distribution={distribution} wonFromDeals={dealsWon ?? 0} totalLeads={leadsIn} />
-      </Card>
 
       {/* Niche breakdown */}
       <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
