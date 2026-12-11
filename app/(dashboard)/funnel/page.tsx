@@ -1,5 +1,5 @@
 import {
-  cachedSnapshotDistribution,
+  cachedCurrentStageDistribution,
   cachedNichePerformance,
   currentMonth,
 } from '../../../lib/metrics'
@@ -82,10 +82,8 @@ export default async function FunnelPage({ searchParams }: Props) {
   const toISO   = (params.to   ? new Date(params.to + 'T23:59:59.999Z') : def.to).toISOString()
 
   const db = serverClient()
-  // distribution: snapshot zonder periode-filter → toont ALLE actieve leads nu (pipeline bars)
-  // niches: periode-gebaseerd → top kaartjes + Per branche sectie
   const [distribution, niches, { count: dealsWon }] = await Promise.all([
-    cachedSnapshotDistribution(),
+    cachedCurrentStageDistribution(fromISO, toISO),
     cachedNichePerformance(fromISO, toISO),
     db.from('closed_deals').select('*', { count: 'exact', head: true })
       .gte('closed_at', fromStr)
@@ -167,9 +165,9 @@ export default async function FunnelPage({ searchParams }: Props) {
       {/* Pipeline */}
       <Card style={{ marginBottom: 28 }}>
         <div style={{ marginBottom: 20 }}>
-          <SectionTitle>Huidige verdeling (snapshot)</SectionTitle>
+          <SectionTitle>Verdeling binnengekomen leads — {label}</SectionTitle>
         </div>
-        <PipelineView distribution={distribution} wonFromDeals={dealsWon ?? 0} />
+        <PipelineView distribution={distribution} wonFromDeals={dealsWon ?? 0} totalLeads={leadsIn} />
       </Card>
 
       {/* Niche breakdown */}

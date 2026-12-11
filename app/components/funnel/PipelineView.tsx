@@ -16,9 +16,10 @@ const NICHE_LABELS: Record<string, string> = {
 interface Props {
   distribution:  StageDistribution
   wonFromDeals?: number
+  totalLeads?:   number
 }
 
-export function PipelineView({ distribution, wonFromDeals = 0 }: Props) {
+export function PipelineView({ distribution, wonFromDeals = 0, totalLeads }: Props) {
   const niches       = ['bouw', 'dakkapel', 'daken', 'extras'].filter(n => distribution.byNiche[n])
   const [activeNiche, setActiveNiche] = useState<string | null>(null)
 
@@ -36,7 +37,9 @@ export function PipelineView({ distribution, wonFromDeals = 0 }: Props) {
   const isAllNiches = !activeNiche
 
   const maxCount = Math.max(...STAGES.map(s => counts[s.key] ?? 0), 1)
-  const total    = (counts['new'] ?? 0)
+  // Use passed totalLeads (all received in period) as denominator for %; fall back to sum of visible stages
+  const sumCounts = Object.values(counts).reduce((s, n) => s + n, 0)
+  const total = totalLeads ?? (sumCounts || 1)
 
   const pill = (active: boolean): React.CSSProperties => ({
     fontSize: 'var(--font-size-xs)', padding: '3px 12px',
@@ -118,7 +121,7 @@ export function PipelineView({ distribution, wonFromDeals = 0 }: Props) {
       </div>
 
       <div style={{ marginTop: 16, fontSize: 'var(--font-size-2xs)', color: 'var(--color-ink-faint)' }}>
-        Momentopname · actieve leads
+        Huidige fase van leads binnengekomen in geselecteerde periode
       </div>
     </div>
   )
