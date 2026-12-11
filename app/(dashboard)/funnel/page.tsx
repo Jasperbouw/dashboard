@@ -39,17 +39,36 @@ interface Props {
 
 function isoDate(d: Date) { return d.toISOString().slice(0, 10) }
 
-function periodLabel(from: string, to: string): string {
+function getQuickRanges() {
   const now   = new Date()
   const today = isoDate(now)
   const y     = now.getFullYear()
   const m     = now.getMonth()
+  const dow   = now.getDay() === 0 ? 6 : now.getDay() - 1
 
-  if (from === isoDate(new Date(y, m, 1)) && to === isoDate(new Date(y, m + 1, 0))) return 'Deze maand'
-  if (from === `${y}-01-01` && to === today) return 'Dit jaar'
-  const dow  = now.getDay() === 0 ? 6 : now.getDay() - 1
-  const monStart = isoDate(new Date(now.getTime() - dow * 86_400_000))
-  if (from === monStart && to === today) return 'Deze week'
+  const thisMonday    = isoDate(new Date(now.getTime() - dow * 86_400_000))
+  const lastSunday    = isoDate(new Date(now.getTime() - (dow + 1) * 86_400_000))
+  const lastMonday    = isoDate(new Date(now.getTime() - (dow + 7) * 86_400_000))
+  const thisMonthStart = isoDate(new Date(y, m, 1))
+  const thisMonthEnd   = isoDate(new Date(y, m + 1, 0))
+  const prevMonthStart = isoDate(new Date(y, m - 1, 1))
+  const prevMonthEnd   = isoDate(new Date(y, m, 0))
+
+  return [
+    { label: 'Deze week',    from: thisMonday,     to: today           },
+    { label: 'Vorige week',  from: lastMonday,     to: lastSunday      },
+    { label: 'Deze maand',   from: thisMonthStart, to: thisMonthEnd    },
+    { label: 'Vorige maand', from: prevMonthStart, to: prevMonthEnd    },
+  ]
+}
+
+function periodLabel(from: string, to: string): string {
+  const ranges = getQuickRanges()
+  const match  = ranges.find(r => r.from === from && r.to === to)
+  if (match) return match.label
+  const now = new Date()
+  const y   = now.getFullYear()
+  if (from === `${y}-01-01` && to === isoDate(now)) return 'Dit jaar'
   return `${from} t/m ${to}`
 }
 
@@ -74,6 +93,7 @@ export default async function FunnelPage({ searchParams }: Props) {
   ])
 
   const label      = periodLabel(fromStr, toStr)
+  const quickRanges = getQuickRanges()
 
   // Top kaartjes: periode-gebaseerd vanuit niches (consistent met Per branche sectie)
   const leadsIn   = niches.reduce((s, r) => s + r.leads, 0)
@@ -84,14 +104,38 @@ export default async function FunnelPage({ searchParams }: Props) {
     <div className="page-wrap" style={{ maxWidth: 900 }}>
 
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 24, gap: 16, flexWrap: 'wrap' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 20, gap: 16, flexWrap: 'wrap' }}>
         <div>
           <h1 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: 600, color: 'var(--color-ink)', margin: 0 }}>Funnel</h1>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-ink-muted)', marginTop: 4, marginBottom: 0 }}>
             {label}
           </p>
         </div>
-        <DateRangePicker from={fromStr} to={toStr} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {quickRanges.map(r => {
+            const active = r.from === fromStr && r.to === toStr
+            return (
+              <a
+                key={r.label}
+                href={`?from=${r.from}&to=${r.to}`}
+                style={{
+                  fontSize: 'var(--font-size-xs)',
+                  fontWeight: active ? 600 : 500,
+                  color: active ? 'var(--color-ink)' : 'var(--color-ink-muted)',
+                  background: active ? 'var(--color-surface-raised, var(--color-border))' : 'transparent',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-sm)',
+                  padding: '4px 10px',
+                  textDecoration: 'none',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {r.label}
+              </a>
+            )
+          })}
+          <DateRangePicker from={fromStr} to={toStr} />
+        </div>
       </div>
 
       {/* Top 3 stat cards */}
