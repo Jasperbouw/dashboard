@@ -1151,8 +1151,9 @@ export async function currentStageDistribution(range?: TimeRange): Promise<Stage
   const nicheById  = new Map(contractors.map(c => [c.id, c.niche ?? 'onbekend']))
   const boardNiche = new Map<number, string>((boardConfigs ?? []).filter(b => b.niche).map(b => [b.id, b.niche]))
 
-  // Paginate to avoid hitting the per-request row limit (table has 9k+ rows and growing)
-  const PAGE = 5000
+  // Paginate in 1000-row pages (Supabase hard-caps each response at 1000 rows).
+  // Break only when a page returns fewer than 1000 rows — that means we've exhausted the table.
+  const PAGE = 1000
   type LeadRow = { contractor_id: string | null; canonical_stage: string | null; board_id: number }
   const allLeads: LeadRow[] = []
   let offset = 0
