@@ -26,6 +26,15 @@ export function PipelineView({ distribution, wonFromDeals = 0 }: Props) {
     ? (distribution.byNiche[activeNiche] ?? {})
     : distribution.counts
 
+  // Daken uses 'inspection' stage as "doorgezet"; bouw/dakkapel use 'contacted'.
+  // When showing all niches together, merge both so neither is missed.
+  // When a specific niche is selected, pick the stage that niche actually uses.
+  const dakenNiches = new Set(['daken'])
+  const useInspection = activeNiche
+    ? dakenNiches.has(activeNiche)
+    : false // for "alle niches" we merge below
+  const isAllNiches = !activeNiche
+
   const maxCount = Math.max(...STAGES.map(s => counts[s.key] ?? 0), 1)
   const total    = (counts['new'] ?? 0)
 
@@ -55,11 +64,14 @@ export function PipelineView({ distribution, wonFromDeals = 0 }: Props) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {STAGES.map(stage => {
           const rawCount = counts[stage.key] ?? 0
-          // 'contacted' + 'inspection' both mean "doorgezet" — daken uses inspection, bouw/dakkapel use contacted
           const count = stage.key === 'won'
             ? Math.max(rawCount, wonFromDeals)
             : stage.key === 'contacted'
-              ? rawCount + (counts['inspection'] ?? 0)
+              ? isAllNiches
+                ? rawCount + (counts['inspection'] ?? 0)  // merge both for cross-niche view
+                : useInspection
+                  ? (counts['inspection'] ?? 0)           // daken: show inspection only
+                  : rawCount                              // bouw/dakkapel: show contacted only
               : rawCount
           const barPct  = (count / maxCount) * 100
           const ofTotal = total > 0 ? Math.round((count / total) * 100) : 0

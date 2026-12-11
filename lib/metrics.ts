@@ -1151,18 +1151,27 @@ export async function currentStageDistribution(range?: TimeRange): Promise<Stage
   const nicheById  = new Map(contractors.map(c => [c.id, c.niche ?? 'onbekend']))
   const boardNiche = new Map<number, string>((boardConfigs ?? []).filter(b => b.niche).map(b => [b.id, b.niche]))
 
-  let q = db()
-    .from('leads')
-    .select('contractor_id, canonical_stage, board_id')
-    .limit(5000)
-
-  if (range) {
-    q = q
-      .gte('monday_created_at', range.from.toISOString())
-      .lte('monday_created_at', range.to.toISOString())
+  // Paginate to avoid hitting the per-request row limit (table has 9k+ rows and growing)
+  const PAGE = 5000
+  type LeadRow = { contractor_id: string | null; canonical_stage: string | null; board_id: number }
+  const allLeads: LeadRow[] = []
+  let offset = 0
+  while (true) {
+    let q = db()
+      .from('leads')
+      .select('contractor_id, canonical_stage, board_id')
+      .range(offset, offset + PAGE - 1)
+    if (range) {
+      q = q
+        .gte('monday_created_at', range.from.toISOString())
+        .lte('monday_created_at', range.to.toISOString())
+    }
+    const { data } = await q
+    if (!data || data.length === 0) break
+    allLeads.push(...data)
+    if (data.length < PAGE) break
+    offset += PAGE
   }
-
-  const { data } = await q
 
   const stages  = ['new', 'contacted', 'inspection', 'quote_sent', 'won', 'deferred', 'lost']
   const counts: Record<string, number> = Object.fromEntries(stages.map(s => [s, 0]))
@@ -1170,7 +1179,7 @@ export async function currentStageDistribution(range?: TimeRange): Promise<Stage
   let newRouted = 0
   let newUnrouted = 0
 
-  for (const l of data ?? []) {
+  for (const l of allLeads) {
     const niche: string | null = l.contractor_id
       ? (nicheById.get(l.contractor_id) ?? null)
       : (boardNiche.get(l.board_id)     ?? null)
