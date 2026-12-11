@@ -1,5 +1,5 @@
 import {
-  cachedCurrentStageDistribution,
+  cachedSnapshotDistribution,
   cachedNichePerformance,
   currentMonth,
 } from '../../../lib/metrics'
@@ -63,8 +63,10 @@ export default async function FunnelPage({ searchParams }: Props) {
   const toISO   = (params.to   ? new Date(params.to + 'T23:59:59.999Z') : def.to).toISOString()
 
   const db = serverClient()
+  // distribution: snapshot zonder periode-filter → toont ALLE actieve leads nu (pipeline bars)
+  // niches: periode-gebaseerd → top kaartjes + Per branche sectie
   const [distribution, niches, { count: dealsWon }] = await Promise.all([
-    cachedCurrentStageDistribution(fromISO, toISO),
+    cachedSnapshotDistribution(),
     cachedNichePerformance(fromISO, toISO),
     db.from('closed_deals').select('*', { count: 'exact', head: true })
       .gte('closed_at', fromStr)
@@ -73,9 +75,9 @@ export default async function FunnelPage({ searchParams }: Props) {
 
   const label      = periodLabel(fromStr, toStr)
 
-  // All three top cards use distribution.counts so they're consistent with the pipeline bars below
-  const leadsIn   = Object.values(distribution.counts).reduce((s, v) => s + v, 0)
-  const doorgezet = (distribution.counts['contacted'] ?? 0) + (distribution.counts['inspection'] ?? 0)
+  // Top kaartjes: periode-gebaseerd vanuit niches (consistent met Per branche sectie)
+  const leadsIn   = niches.reduce((s, r) => s + r.leads, 0)
+  const doorgezet = niches.reduce((s, r) => s + r.routed + r.inspecties, 0)
   const gewonnen  = dealsWon ?? 0
 
   return (

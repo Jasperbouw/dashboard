@@ -1454,6 +1454,13 @@ export const cachedCurrentStageDistribution = unstable_cache(
   { revalidate: 300, tags: ['funnel'] },
 )
 
+// Snapshot zonder periode-filter: alle actieve leads ongeacht wanneer ze binnenkwamen
+export const cachedSnapshotDistribution = unstable_cache(
+  () => currentStageDistribution(),
+  ['funnel-snapshot'],
+  { revalidate: 300, tags: ['funnel'] },
+)
+
 export const cachedCampaignPerformance = unstable_cache(
   (fromISO: string, toISO: string) =>
     campaignPerformance({ from: new Date(fromISO), to: new Date(toISO) }),
